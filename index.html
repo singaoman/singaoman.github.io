@@ -24,10 +24,15 @@ body.rocket-impact .top{opacity:0;pointer-events:none;transition:opacity .45s ea
 .result.chain-preparing{pointer-events:none}
 .result.chain-preparing .santa-message,.result.chain-preparing .result-info{visibility:visible;opacity:0}
 .result.chain-final.finale-revealed .result-info{visibility:visible;opacity:1}
-.result.bonus300-final{animation:bonus300Fade .52s ease both}
-.result.bonus300-final .santa-drop{animation:none!important;visibility:visible}
-.result.bonus300-final .santa-message{animation:none!important;visibility:visible;opacity:1}
-@keyframes bonus300Fade{from{opacity:0}to{opacity:1}}
+.result.bonus300-final{background:transparent!important;animation:none!important}
+.result.bonus300-final::before{content:"";position:absolute;inset:0;background:#0a0b10;pointer-events:none;opacity:0;animation:bonus300Shade 1.12s ease both}
+.result.bonus300-final .final-money{display:none!important}
+.result.bonus300-final .santa-drop{visibility:visible;animation:bonus300Portrait .85s .15s cubic-bezier(.2,.7,.25,1) both!important}
+.result.bonus300-final .santa-message{visibility:visible;animation:bonus300Text .58s .34s ease both!important}
+.result.bonus300-final .result-info{animation:bonus300Text .55s .56s ease both}
+@keyframes bonus300Shade{from{opacity:0}to{opacity:.74}}
+@keyframes bonus300Portrait{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes bonus300Text{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 body.rocket-running .top,body.rocket-running .items,body.rocket-running .throw,body.rocket-running .bomb-control,body.rocket-running .hint{visibility:hidden}
 </style>
 <!--
@@ -47,7 +52,7 @@ body.rocket-running .top,body.rocket-running .items,body.rocket-running .throw,b
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover"/>
 <title>Presidente Singao – Trump Edition</title>
-<meta name="game-version" content="trump-300-ground-impact-v4">
+<meta name="game-version" content="trump-300-smooth-result-v5">
 <style>
   body{margin:0;background:#0e0f13;overflow:hidden;user-select:none;-webkit-user-select:none}
   canvas{position:absolute;inset:0;touch-action:none}
@@ -1220,7 +1225,7 @@ function beginFaceBomb(en){
   const size=pinballSize(),margin=bombRimMargin(size);
   const speed=Math.max(290,Math.hypot(W,H)*.57);
   faceBomb={started:performance.now(),last:performance.now(),x:W*.50,y:margin,
-    vx:speed*.64,vy:speed*.82,rot:0,spin:2.7,size,lastCollision:-1000,lastTrail:0,
+    vx:speed*.64,vy:speed*.82,rot:0,spin:2.7,size,lastCollision:-1000,lastTrail:0,holdUntil:0,hitRot:0,
     trail:[],flashes:[]};
   showToast('¡BOMBA ACTIVA!',900);
 }
@@ -1241,6 +1246,16 @@ function updateFaceBomb(ts){
   const dt=Math.max(0,Math.min(.055,(ts-b.last)/1000));b.last=ts;
   b.size=pinballSize();
   const margin=bombRimMargin(b.size);
+  // Only a successful hit pauses the bomb. Walls never pause it.
+  if(b.holdUntil){
+    if(ts<b.holdUntil){
+      const p=Math.max(0,Math.min(1,(ts-b.lastCollision)/105));
+      b.rot=b.hitRot*(1-p*p*(3-2*p));
+      b.flashes=b.flashes.filter(v=>ts-v.ts<340);
+      return;
+    }
+    b.holdUntil=0;b.rot=0;
+  }
   b.x+=b.vx*dt;b.y+=b.vy*dt;b.rot+=b.spin*dt;
   const rx=limitPinball(b.x,b.vx,margin,W-margin);
   const ry=limitPinball(b.y,b.vy,margin,H-margin);
@@ -1274,6 +1289,7 @@ function updateFaceBomb(ts){
       b.x+=nx*(r-d+7);b.y+=ny*(r-d+7);
       b.x=Math.max(margin,Math.min(W-margin,b.x));b.y=Math.max(margin,Math.min(H-margin,b.y));
       b.lastCollision=ts;b.spin=-b.spin;
+      b.hitRot=Math.atan2(Math.sin(b.rot),Math.cos(b.rot));b.holdUntil=ts+360;
       enemy.hit('bomb');if(!rocketBonus)enemy.launchPinball(nx,ny);shakeT=14;
       addPinballFlash(b,b.x,b.y,ts);
     }
@@ -1379,7 +1395,7 @@ function bonusRain(t,r,front=false){
  }
  for(const [k,[birth,x,v,w,a,spin,i,phase]] of bonus300Data.extra.entries()){
   if((k%5===0)!==front)continue;
-  const d=t-birth,y=-65+v*d;if(d<0||y>BH+60)continue;
+  const age=t-birth;if(age<0)continue;const d=age%7.2,y=-65+v*d;if(y>BH+60)continue;
   bonusImage(ctx,dollarImgs[i],x+Math.sin(phase+d*1.9)*28,y,w*(.56+.44*Math.abs(Math.cos(phase+d*2))),a+spin*d);
  }
 }
@@ -1408,8 +1424,11 @@ function bonusBurst(dt){
  }
 }
 function renderRocketBonus(ts){
- const r=rocketBonus;if(r.finished)return;
- const t=Math.min(BONUS300_DURATION,Math.max(0,(ts-r.started)/1000)),dt=t-1.70;
+ const r=rocketBonus;
+ const t=Math.max(0,(ts-r.started)/1000),dt=t-1.70;
+ // Thin out completed-result paints on phones; the notes remain in motion.
+ if(r.finished&&r.lastPaint!==undefined&&ts-r.lastPaint<32)return;
+ r.lastPaint=ts;
  ctx.save();ctx.setTransform(W/BW,0,0,H/BH,0,0);
  ctx.fillStyle='#172638';ctx.fillRect(0,0,BW,BH);
  if(bonusBg.complete&&bonusBg.naturalWidth)ctx.drawImage(bonusBg,0,0,BW,BH);
@@ -1423,7 +1442,7 @@ function renderRocketBonus(ts){
  else if(dt>=.48&&dt<.90){const u=(dt-.48)/.42;cy=682-25*Math.sin(Math.PI*u)*(1-u)}
  else if(dt>=.90)cy=682;
  if(dt<.11)bonusPerson(bonusCanel,310,789,164);
- if(cy>-290)bonusPerson(bonusHead,250,cy,390);
+ if(cy>-290&&!r.finished)bonusPerson(bonusHead,250,cy,390);
  if(dt>=0&&dt<2.21)bonusTrashDraw(t,r);
  if(dt>=0&&dt<1.75){const u=dt/1.75;bonusImage(ctx,bonusBin,112-265*u,765-365*Math.sin(Math.PI*u*.72)-100*u,216,205*u)}
  if(dt>=.11&&dt<1.26){
@@ -1436,17 +1455,18 @@ function renderRocketBonus(ts){
  }
  bonusRain(bonusMoneyTime(t),r,true);
  bonusBurst(dt);
+ ctx.globalAlpha=Math.max(0,1-Math.max(0,t-BONUS300_DURATION)/.65);
  ctx.fillStyle='rgba(13,15,24,.90)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(16,18,232,50,9);else ctx.rect(16,18,232,50);ctx.fill();
  ctx.fillStyle='white';ctx.font='bold 31px Arial,sans-serif';ctx.textBaseline='top';ctx.fillText('GOLPES 300',26,24);
  ctx.restore();
- if(t>=BONUS300_DURATION){
+ if(t>=BONUS300_DURATION&&!r.finished){
   r.finished=true;
   // Crossfade into the existing cigar portrait and result, never replay the falling head.
   const result=document.getElementById('result');
   over=true;faceBomb=null;firstTouch=null;stopThrow();updateBombButton();stopRocketAudio();clearTimeout(finaleRevealTimer);
   result.classList.remove('chain-final','chain-preparing');
   result.classList.add('bonus300-final','finale-revealed');
-  document.getElementById('res-hits').textContent=totalHits;result.style.display='flex';startFinalMoney();
+  document.getElementById('res-hits').textContent=totalHits;result.style.display='flex';
   toast.style.display='none';
  }
 }
