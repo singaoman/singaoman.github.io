@@ -55,7 +55,7 @@ body.rocket-running .top,body.rocket-running .items,body.rocket-running .throw,b
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover"/>
 <title>Presidente Singao – Trump Edition</title>
-<meta name="game-version" content="trump-havana-fast-v24">
+<meta name="game-version" content="trump-havana-fast-v25">
 <style>
   body{margin:0;background:#0e0f13;overflow:hidden;user-select:none;-webkit-user-select:none}
   canvas{position:absolute;inset:0;touch-action:none}
@@ -120,6 +120,10 @@ body.rocket-running .top,body.rocket-running .items,body.rocket-running .throw,b
   @keyframes santaWink{0%,100%{opacity:0}9%,90%{opacity:1}}
   .santa-message{width:min(86vw,340px);height:auto;display:block;opacity:0;visibility:hidden;filter:drop-shadow(4px 4px 0 #0008);margin-bottom:2px}
   .result.finale-revealed .santa-message{opacity:1;visibility:visible}
+  .finale-en{visibility:hidden;opacity:0;flex-shrink:0;max-width:100%;box-sizing:border-box;color:#fff;background:#101018bf;border-radius:5px;padding:4px 9px;font-size:clamp(14px,4.4vw,19px);line-height:1.2;font-weight:900;white-space:nowrap;text-shadow:0 1px 3px #000}
+  .result.finale-revealed .finale-en{visibility:visible;opacity:1}
+  .result.bonus300-final .finale-en{animation:bonus300Text .22s .95s ease both}
+  @media(max-height:480px){.finale-en{font-size:14px;padding:2px 6px}}
   .result-info{display:block;opacity:1;visibility:visible;position:relative;z-index:2;flex-shrink:0}
   .result-box h2{font-size:clamp(20px,6vw,30px);margin:8px 0;color:#ff7070;text-transform:uppercase;letter-spacing:2px}
   .result-hits{font-size:clamp(20px,6vw,26px);color:#fff;font-weight:900;margin-bottom:12px}
@@ -175,6 +179,7 @@ body.rocket-running .top,body.rocket-running .items,body.rocket-running .throw,b
         <img class="santa-art" fetchpriority="low" src="trump-v21-img-00.webp" alt="Trump" width="760" height="697">
         
       </div>
+      <div class="finale-en" lang="en">WHO’S THE MOTHERF**KER?</div>
       <div class="result-info">
         <h2>FIN DEL JUEGO</h2>
         <div class="result-hits">GOLPES: <span id="res-hits">0</span></div>
